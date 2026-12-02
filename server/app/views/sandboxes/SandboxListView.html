@@ -3,6 +3,8 @@
   .usa-table {
     margin-top: 0;
   }
+  /* WCAG AA gray badge background (7.56:1 with white text) */
+  .bg-gray-600 { background-color: rgb(75 85 99); }
 </style>
 <div th:fragment="content" class="grid-container py-8">
   <!-- Page Header -->
@@ -112,7 +114,7 @@
     <!-- Empty state -->
     <div
       th:if="${model.sandboxes.isEmpty()}"
-      class="text-center py-16 text-gray-400"
+      class="text-center py-16 text-gray-600"
     >
       <p class="text-5xl mb-4">🏛️</p>
       <p class="text-lg font-medium text-gray-600">No demos yet</p>
@@ -137,7 +139,7 @@
       <tbody>
         <tr
           th:each="sb : ${model.sandboxes}"
-          th:classappend="${sb.deleted} ? 'opacity-40' : ''"
+          th:classappend="${sb.deleted} ? '' : ''"
           th:id="|sandbox-row-${sb.sandbox.id}|"
           th:attr="
             hx-get=${(sb.sandbox.status.name() == 'PROVISIONING' or sb.sandbox.status.name() == 'DELETING') ? '/sandboxes' : null},
@@ -148,8 +150,7 @@
         >
           <!-- Civic entity name -->
           <td
-            class="text-gray-900"
-            th:classappend="${sb.deleted} ? '' : 'font-semibold'"
+            th:classappend="${sb.deleted} ? 'text-gray-600' : 'text-gray-900 font-semibold'"
             th:data-sort-value="${sb.cityName}"
             th:text="${sb.cityName}"
           >
@@ -186,7 +187,7 @@
             >
               PROVISIONING
             </span>
-            <span th:if="${sb.deleted}" class="usa-tag bg-gray-400 text-white">
+            <span th:if="${sb.deleted}" class="usa-tag bg-gray-600 text-white">
               DELETED
             </span>
           </td>
@@ -221,7 +222,7 @@
             </div>
             <div th:if="${sb.deleted}">
               <span
-                class="font-medium text-gray-400"
+                class="font-medium text-gray-600"
                 th:text="'Deleted ' + ${sb.deletedFormatted}"
                 >Deleted Oct 1, 2026</span
               >
@@ -348,7 +349,7 @@
                 </svg>
               </button>
             </div>
-            <span th:if="${sb.deleted}" class="text-xs text-gray-400 italic"
+            <span th:if="${sb.deleted}" class="text-xs text-gray-600 italic"
               >—</span
             >
           </td>
