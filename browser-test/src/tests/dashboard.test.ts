@@ -487,9 +487,10 @@ test.describe('Sandbox Dashboard', () => {
         'rgb(240, 240, 240)',
       )
     }
-    // DELETED status badge has transparent background with black text
+    // DELETED status badge has transparent background, black text, and #c5c5c5 border
     const deletedBadge = deletedRow.locator('[data-status="DELETED"] .usa-tag')
     await expect(deletedBadge).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     await expect(deletedBadge).toHaveCSS('color', 'rgb(0, 0, 0)')
+    await expect(deletedBadge).toHaveCSS('border', '1px solid rgb(197, 197, 197)')
   })
 })
