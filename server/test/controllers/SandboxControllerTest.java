@@ -1032,6 +1032,40 @@ public class SandboxControllerTest extends WithApplication {
   }
 
   @Test
+  public void index_deleteButtons_haveUniqueAriaLabelsPerCivicEntity() {
+    SandboxInstance burlington = makeSandbox("sb-run1", SandboxStatus.RUNNING);
+    SandboxInstance portland =
+        makeSandbox("sb-run2", SandboxStatus.RUNNING).toBuilder().cityName("Portland, OR").build();
+    SandboxInstance ofallon =
+        makeSandbox("sb-prov1", SandboxStatus.PROVISIONING).toBuilder()
+            .cityName("O'Fallon, MO")
+            .build();
+    SandboxInstance deleted =
+        makeSandbox("sb-del1", SandboxStatus.DELETED).toBuilder()
+            .cityName("Springfield, IL")
+            .build();
+    when(sandboxService.listSandboxes())
+        .thenReturn(
+            CompletableFuture.completedFuture(
+                ImmutableList.of(burlington, portland, ofallon, deleted)));
+
+    Http.RequestBuilder request =
+        Helpers.fakeRequest()
+            .method("GET")
+            .uri("/sandboxes")
+            .session(AuthController.SESSION_KEY, "true");
+
+    Result result = Helpers.route(app, request);
+
+    assertThat(result.status()).isEqualTo(OK);
+    String body = contentAsString(result);
+    assertThat(body).contains("aria-label=\"Delete Burlington, VT sandbox\"");
+    assertThat(body).contains("aria-label=\"Delete Portland, OR sandbox\"");
+    assertThat(body).contains("aria-label=\"Delete O&#39;Fallon, MO sandbox\"");
+    assertThat(body).doesNotContain("Delete Springfield, IL sandbox");
+  }
+
+  @Test
   public void index_runningRow_rendersOptionsButtonAndEditModal() {
     SandboxInstance running = makeSandbox("sb-run1", SandboxStatus.RUNNING);
     when(sandboxService.listSandboxes())

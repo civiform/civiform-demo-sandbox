@@ -330,7 +330,7 @@
                   th:if="${sb.sandbox.status.name() != 'DELETED' and sb.sandbox.status.name() != 'DELETING'}"
                   th:data-id="${sb.sandbox.id}"
                   th:data-city-name="${sb.cityName}"
-                  th:aria-label="|Delete demo for ${sb.cityName}|"
+                  th:aria-label="#{sandboxes.delete.ariaLabel(${sb.cityName})}"
                   th:onclick="openDeleteModal(this.getAttribute('data-id'), this.getAttribute('data-city-name'))"
                   class="usa-button mr-0 text-white bg-red-600 hover:bg-red-700 border border-red-600"
                   th:disabled="${sb.provisioning}"
