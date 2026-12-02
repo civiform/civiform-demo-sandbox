@@ -1059,6 +1059,34 @@ public class SandboxControllerTest extends WithApplication {
   }
 
   @Test
+  public void index_withSandboxes_rendersUswdsSortableBorderlessTableMarkup() {
+    SandboxInstance running = makeSandbox("sb-run1", SandboxStatus.RUNNING);
+    when(sandboxService.listSandboxes())
+        .thenReturn(CompletableFuture.completedFuture(ImmutableList.of(running)));
+
+    Http.RequestBuilder request =
+        Helpers.fakeRequest()
+            .method("GET")
+            .uri("/sandboxes")
+            .session(AuthController.SESSION_KEY, "true");
+
+    Result result = Helpers.route(app, request);
+
+    assertThat(result.status()).isEqualTo(OK);
+    String body = contentAsString(result);
+    assertThat(body).contains("class=\"usa-table-container--scrollable my-0 rounded-lg\"");
+    assertThat(body).doesNotContain("rounded-lg shadow-sm overflow-hidden");
+    assertThat(body).contains("tabindex=\"0\"");
+    assertThat(body).contains("class=\"usa-table usa-table--borderless w-full\"");
+    assertThat(body).doesNotContain("usa-table--borderless w-full text-sm");
+    assertThat(body).contains("<caption class=\"usa-sr-only\">Demo sandboxes</caption>");
+    assertThat(body).contains(">Days remaining<");
+    assertThat(body).containsPattern("<th\\s+scope=\"row\"");
+    assertThat(body).contains("class=\"usa-sr-only usa-table__announcement-region\"");
+    assertThat(body).contains("aria-live=\"polite\"");
+  }
+
+  @Test
   public void index_failedAndDeleteFailedRows_omitHtmxPollingAttributes() {
     SandboxInstance failed = makeSandbox("sb-fail1", SandboxStatus.FAILED);
     SandboxInstance deleteFailed = makeSandbox("sb-delfail1", SandboxStatus.DELETE_FAILED);
