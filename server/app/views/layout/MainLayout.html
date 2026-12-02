@@ -86,13 +86,9 @@
       #main-content { border-top: none !important; }
 
       /* Deleted / disabled row styling */
-      tr[data-status="deleted"] td,
-      tr[data-status="deleted"] th {
-        background-color: #f0f0f0 !important;
-      }
-      tr[data-status="deleted"] .demo-name {
-        font-weight: normal !important;
-        color: #1b1b1b !important;
+      .usa-table tr.bg-gray-5 td:not([data-sort-active]),
+      .usa-table tr.bg-gray-5 th:not([data-sort-active]) {
+        background-color: inherit;
       }
       .demo-row-disabled .days-remaining { color: #1b1b1b !important; }
 

@@ -161,11 +161,8 @@ test.describe('Sandbox Dashboard', () => {
       await expect(announcementRegion).toContainText(
         /Demo sandboxes.*Civic entity.*ascending/i,
       )
-      // Exclude pre-existing out-of-scope violations: deleted row contrast (#78) and footer h3 order
-      await validateAccessibility(page, [
-        'tr:has([data-status="DELETED"])',
-        'footer',
-      ])
+      // Exclude pre-existing out-of-scope violation: footer h3 order
+      await validateAccessibility(page, ['footer'])
     })
 
     await test.step('Clicking Civic entity again toggles to descending', async () => {
@@ -479,5 +476,20 @@ test.describe('Sandbox Dashboard', () => {
     ).not.toBeVisible()
     // DELETED row should show a timestamp (e.g. "Deleted Oct 1, 2026")
     await expect(deletedRow.getByText(/deleted\s+[a-z]{3}/i)).toBeVisible()
+    // DELETED row uses solid USWDS gray-5 (#f0f0f0) background without transparency
+    await expect(deletedRow).toHaveCSS('opacity', '1')
+    const cells = deletedRow.locator('th, td')
+    const cellCount = await cells.count()
+    expect(cellCount).toBe(4)
+    for (let i = 0; i < cellCount; i++) {
+      await expect(cells.nth(i)).toHaveCSS(
+        'background-color',
+        'rgb(240, 240, 240)',
+      )
+    }
+    // DELETED status badge has transparent background with black text
+    const deletedBadge = deletedRow.locator('[data-status="DELETED"] .usa-tag')
+    await expect(deletedBadge).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(deletedBadge).toHaveCSS('color', 'rgb(0, 0, 0)')
   })
 })
