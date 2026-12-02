@@ -29,3 +29,4 @@ sandbox.edit.versionHint.releasesLink=CiviForm releases list
 sandbox.edit.versionHint.suffix=or use "latest".
 sandboxes.edit.pastExpirationWarning=Warning: This expiration date is in the past. Saving will mark the sandbox as expired, and it will be automatically deleted {0,choice,0#immediately after|1#1 day after|1<{0,number,integer} days after} its expiration date.
 sandboxes.table.caption=Demo sandboxes
+sandboxes.delete.ariaLabel=Delete {0} sandbox

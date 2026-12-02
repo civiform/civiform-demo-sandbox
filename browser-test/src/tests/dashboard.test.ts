@@ -60,6 +60,24 @@ test.describe('Sandbox Dashboard', () => {
     await validateAccessibility(page)
   })
 
+  test('Delete button has aria-label referencing its civic entity', async ({
+    page,
+  }) => {
+    const firstRow = page.locator('tbody tr').first()
+    const cityName = (
+      await firstRow.locator('th[scope="row"]').innerText()
+    ).trim()
+    const deleteButton = firstRow.getByRole('button', {
+      name: `Delete ${cityName} sandbox`,
+      exact: true,
+    })
+    await expect(deleteButton).toBeVisible()
+    await expect(deleteButton).toHaveAttribute(
+      'aria-label',
+      `Delete ${cityName} sandbox`,
+    )
+  })
+
   // ── USWDS sortable borderless table ──────────────────────────────────────
 
   test('Table aligns with USWDS sortable borderless component', async ({
