@@ -66,7 +66,6 @@ public class DockerSandboxServiceTest {
   private Database db;
   private WSClient ws;
   private DockerClient dockerClient;
-  private SeedingEngine seedingEngine;
   private Config config;
 
   // ── system under test (created fresh per test) ────────────────────────────
@@ -88,9 +87,8 @@ public class DockerSandboxServiceTest {
         Database db,
         WSClient ws,
         Config config,
-        DockerClient injectedDockerClient,
-        SeedingEngine seedingEngine) {
-      super(repository, db, ws, config, injectedDockerClient, seedingEngine);
+        DockerClient injectedDockerClient) {
+      super(repository, db, ws, config, injectedDockerClient);
     }
 
     DockerSandboxServiceTestable(
@@ -99,9 +97,8 @@ public class DockerSandboxServiceTest {
         WSClient ws,
         Config config,
         DockerClient injectedDockerClient,
-        SeedingEngine seedingEngine,
         Clock clock) {
-      super(repository, db, ws, config, injectedDockerClient, seedingEngine, clock);
+      super(repository, db, ws, config, injectedDockerClient, clock);
     }
   }
 
@@ -111,11 +108,6 @@ public class DockerSandboxServiceTest {
     db = mock(Database.class);
     ws = mock(WSClient.class);
     dockerClient = mock(DockerClient.class);
-    seedingEngine = mock(SeedingEngine.class);
-
-    // Stub seeding to succeed by default (non-fatal, returns true)
-    when(seedingEngine.seedSandbox(any(SandboxInstance.class)))
-        .thenReturn(CompletableFuture.completedFuture(true));
 
     config =
         ConfigFactory.parseString(
@@ -129,7 +121,7 @@ public class DockerSandboxServiceTest {
     AtomicInteger portCounter = new AtomicInteger(10000);
     when(repository.nextPort()).thenAnswer(inv -> portCounter.getAndIncrement());
 
-    service = new DockerSandboxServiceTestable(repository, db, ws, config, dockerClient, seedingEngine);
+    service = new DockerSandboxServiceTestable(repository, db, ws, config, dockerClient);
   }
 
   // ── createSandbox() ────────────────────────────────────────────────────────
@@ -269,7 +261,7 @@ public class DockerSandboxServiceTest {
     Clock fixedClock = Clock.fixed(frozenNow, ZoneOffset.UTC);
     DockerSandboxServiceTestable clockedService =
         new DockerSandboxServiceTestable(
-            repository, db, ws, config, dockerClient, seedingEngine, fixedClock);
+            repository, db, ws, config, dockerClient, fixedClock);
     stubSuccessfulContainerLaunch("container-clock");
 
     SandboxInstance created =
