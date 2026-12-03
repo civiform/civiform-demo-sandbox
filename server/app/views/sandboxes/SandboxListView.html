@@ -631,6 +631,25 @@
                 />
               </div>
 
+              <!-- Google Analytics ID (optional) -->
+              <div class="mb-6" id="fg-googleAnalyticsId">
+                <label
+                  for="googleAnalyticsId"
+                  class="block text-sm font-bold text-gray-900 mb-1"
+                >
+                  Google Analytics ID
+                  <span class="text-gray-600 font-normal">(optional)</span>
+                </label>
+                <input
+                  id="googleAnalyticsId"
+                  name="googleAnalyticsId"
+                  type="text"
+                  class="w-full border border-gray-300 rounded px-3 py-2 text-sm"
+                  placeholder="G-ABC123XYZ"
+                  autocomplete="off"
+                />
+              </div>
+
               <!-- Step 2 footer -->
               <div class="flex items-center justify-between gap-4">
                 <button
@@ -1268,7 +1287,13 @@
       var announcer = document.getElementById('copy-announcer')
       text.textContent = message || 'Copied to clipboard'
       alert.hidden = false
-      if (announcer) announcer.textContent = message || 'Copied to clipboard'
+      // Clear and re-set so screen readers re-announce successive copies
+      if (announcer) {
+        announcer.textContent = ''
+        setTimeout(function () {
+          announcer.textContent = message || 'Copied to clipboard'
+        }, 50)
+      }
       setTimeout(function () {
         alert.hidden = true
       }, 2000)
@@ -1725,6 +1750,7 @@
           'adminEmail',
           'subdomain',
           'pin',
+          'googleAnalyticsId',
         ].forEach(function (id) {
           var el = document.getElementById(id)
           if (el) el.value = ''
