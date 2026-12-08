@@ -297,7 +297,7 @@ public class DevToolsControllerTest extends WithApplication {
 
     assertThat(result.status()).isEqualTo(OK);
     String body = contentAsString(result);
-    assertThat(body).contains("<title>Dev tools - CiviForm Sandbox Builder</title>");
+    assertThat(body).contains("<title>Dev tools - CiviForm Demo Sandbox Manager</title>");
     assertThat(body).contains("href=\"/sandboxes\"");
     assertThat(body).contains("id=\"durable-job-select\"");
     assertThat(body).contains("id=\"run-durable-job-button\"");
