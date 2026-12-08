@@ -225,38 +225,6 @@
                 >
               </div>
             </td>
-
-              <!-- Details, Options, AWS button group -->
-              <ul class="usa-button-group usa-button-group--segmented">
-                <li class="usa-button-group__item">
-                  <!-- Details → modal with URL + PIN (password) -->
-                  <button
-                    type="button"
-                    th:data-id="${sb.sandbox.id}"
-                    th:data-city-name="${sb.cityName}"
-                    th:data-url="${sb.sandbox.url}"
-                    th:data-pin="${sb.sandbox.pin}"
-                    th:onclick="openDetailsModal(this.getAttribute('data-id'), this.getAttribute('data-city-name'), this.getAttribute('data-url'), this.getAttribute('data-pin'))"
-                    class="usa-button usa-button--outline"
-                  >
-                    Details
-                  </button>
-                </li>
-                <li class="usa-button-group__item">
-                  <!-- Options → modal with Extend, Reprovision, and Edit -->
-                  <button
-                    type="button"
-                    th:if="${sb.sandbox.status.name() != 'DELETED' and sb.sandbox.status.name() != 'DELETING'}"
-                    th:data-id="${sb.sandbox.id}"
-                    th:data-city-name="${sb.cityName}"
-                    th:data-ga-id="${sb.sandbox.googleAnalyticsId}"
-                    th:data-expiration-date="${sb.expiryIsoDate}"
-                    th:data-admin-email="${sb.sandbox.adminEmail}"
-                    th:data-civiform-version="${sb.sandbox.civiformVersion}"
-                    th:onclick="openOptionsModal(this)"
-                    class="usa-button usa-button--outline"
-                    th:disabled="${sb.provisioning}"
-                    th:classappend="${sb.provisioning} ? 'opacity-50 cursor-not-allowed' : ''"
             <!-- Action buttons -->
             <td>
               <div
