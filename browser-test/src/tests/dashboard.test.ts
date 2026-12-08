@@ -60,6 +60,169 @@ test.describe('Sandbox Dashboard', () => {
     await validateAccessibility(page)
   })
 
+  test('Delete button has aria-label referencing its civic entity', async ({
+    page,
+  }) => {
+    const firstRow = page.locator('tbody tr').first()
+    const cityName = (
+      await firstRow.locator('th[scope="row"]').innerText()
+    ).trim()
+    const deleteButton = firstRow.getByRole('button', {
+      name: `Delete ${cityName} sandbox`,
+      exact: true,
+    })
+    await expect(deleteButton).toBeVisible()
+    await expect(deleteButton).toHaveAttribute(
+      'aria-label',
+      `Delete ${cityName} sandbox`,
+    )
+  })
+
+  // ── USWDS sortable borderless table ──────────────────────────────────────
+
+  test('Table aligns with USWDS sortable borderless component', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = []
+    page.on('pageerror', (err) => pageErrors.push(err.message))
+
+    const table = page.getByRole('table', {name: 'Demo sandboxes'})
+    await expect(table).toBeVisible()
+
+    const scrollContainer = page.locator('.usa-table-container--scrollable')
+    await expect(scrollContainer).toHaveAttribute('tabindex', '0')
+    await expect(scrollContainer).toHaveCSS('border-radius', '8px')
+
+    // Outer card must not clip the scrollable wrapper's focus outline (WCAG 2.4.7)
+    const parentOverflow = await scrollContainer.evaluate(
+      (el) => getComputedStyle(el.parentElement!).overflow,
+    )
+    expect(parentOverflow).not.toBe('hidden')
+
+    // Flush inside card: zero top and bottom margins on container and table
+    for (const locator of [scrollContainer, table]) {
+      const margins = await locator.evaluate((el) => {
+        const s = getComputedStyle(el)
+        return {top: s.marginTop, bottom: s.marginBottom}
+      })
+      expect(margins).toEqual({top: '0px', bottom: '0px'})
+    }
+
+    const allHeaders = table.locator('thead th')
+    await expect(allHeaders).toHaveCount(4)
+
+    // Default unsorted state: no aria-sort, white fill across all 4 headers
+    for (let i = 0; i < 4; i++) {
+      const th = allHeaders.nth(i)
+      await expect(th).not.toHaveAttribute('aria-sort')
+      const bg = await th.evaluate((el) => getComputedStyle(el).backgroundColor)
+      expect(bg).toBe('rgb(255, 255, 255)')
+    }
+
+    // Single USWDS sort button + SVG icon per sortable header (no duplicates)
+    const sortableHeaders = table.locator('thead th[data-sortable]')
+    await expect(sortableHeaders).toHaveCount(3)
+    for (let i = 0; i < 3; i++) {
+      const th = sortableHeaders.nth(i)
+      await expect(th.locator('.usa-table__header__button')).toHaveCount(1)
+      await expect(th.locator('svg')).toHaveCount(1)
+    }
+
+    // Row header semantics & font weights: active bold (700), deleted normal (400)
+    const activeRowHeader = table
+      .locator('tbody tr:not(:has([data-status="DELETED"])) th[scope="row"]')
+      .first()
+    await expect(activeRowHeader).toHaveCSS('font-weight', '700')
+    const deletedRowHeader = table
+      .locator('tbody tr:has([data-status="DELETED"]) th[scope="row"]')
+      .first()
+    await expect(deletedRowHeader).toHaveCSS('font-weight', '400')
+
+    const civicHeader = sortableHeaders.nth(0)
+    const statusHeader = sortableHeaders.nth(1)
+    const daysHeader = sortableHeaders.nth(2)
+    const announcementRegion = page.locator(
+      '.usa-table__announcement-region[aria-live="polite"]',
+    )
+
+    const rowHeaders = table.locator('tbody th[scope="row"]')
+
+    await test.step('Sorting Civic entity applies USWDS light blue only to that column', async () => {
+      const civicSortButton = civicHeader.locator('.usa-table__header__button')
+      await civicSortButton.click()
+      await expect(civicSortButton).toHaveCSS('outline-offset', '-4px')
+      await expect(civicHeader).toHaveAttribute('aria-sort', 'ascending')
+      await expect(rowHeaders).toHaveText(['Burlington, VT', 'Springfield, IL'])
+      await expect(civicHeader).toHaveCSS(
+        'background-color',
+        'rgb(151, 212, 234)',
+      )
+      await expect(civicHeader).toHaveCSS('color', 'rgb(27, 27, 27)')
+
+      await expect(statusHeader).not.toHaveAttribute('aria-sort')
+      await expect(statusHeader).toHaveCSS(
+        'background-color',
+        'rgb(255, 255, 255)',
+      )
+      await expect(daysHeader).not.toHaveAttribute('aria-sort')
+      await expect(daysHeader).toHaveCSS(
+        'background-color',
+        'rgb(255, 255, 255)',
+      )
+
+      const activeSortCells = table.locator('tbody th[data-sort-active]')
+      await expect(activeSortCells).toHaveCount(2)
+      await expect(activeSortCells.first()).toHaveCSS(
+        'background-color',
+        'rgb(225, 243, 248)',
+      )
+      await expect(announcementRegion).toContainText(
+        /Demo sandboxes.*Civic entity.*ascending/i,
+      )
+      // Exclude pre-existing out-of-scope violation: footer h3 order
+      await validateAccessibility(page, ['footer'])
+    })
+
+    await test.step('Clicking Civic entity again toggles to descending', async () => {
+      await civicHeader.locator('.usa-table__header__button').click()
+      await expect(civicHeader).toHaveAttribute('aria-sort', 'descending')
+      await expect(rowHeaders).toHaveText(['Springfield, IL', 'Burlington, VT'])
+      await expect(announcementRegion).toContainText(
+        /Demo sandboxes.*Civic entity.*descending/i,
+      )
+    })
+
+    await test.step('Sorting Days remaining moves active highlight exclusively to that column', async () => {
+      await daysHeader.locator('.usa-table__header__button').click()
+      await expect(daysHeader).toHaveAttribute('aria-sort', 'ascending')
+      await expect(rowHeaders).toHaveText(['Springfield, IL', 'Burlington, VT'])
+      await expect(daysHeader).toHaveCSS(
+        'background-color',
+        'rgb(151, 212, 234)',
+      )
+      await expect(civicHeader).not.toHaveAttribute('aria-sort')
+      await expect(civicHeader).toHaveCSS(
+        'background-color',
+        'rgb(255, 255, 255)',
+      )
+      const activeSortCells = table.locator('tbody td[data-sort-active]')
+      await expect(activeSortCells).toHaveCount(2)
+      await expect(activeSortCells.first()).toHaveCSS(
+        'background-color',
+        'rgb(225, 243, 248)',
+      )
+      await expect(announcementRegion).toContainText(
+        /Demo sandboxes.*Days remaining.*ascending/i,
+      )
+
+      await daysHeader.locator('.usa-table__header__button').click()
+      await expect(daysHeader).toHaveAttribute('aria-sort', 'descending')
+      await expect(rowHeaders).toHaveText(['Burlington, VT', 'Springfield, IL'])
+    })
+
+    expect(pageErrors).toEqual([])
+  })
+
   // ── Content assertions ────────────────────────────────────────────────────
 
   test('Options button opens modal with Extend, Re-provision, and Edit actions', async ({
@@ -67,7 +230,7 @@ test.describe('Sandbox Dashboard', () => {
   }) => {
     const firstRow = page.locator('tbody tr').first()
     const firstRowCity = (
-      await firstRow.locator('td').first().innerText()
+      await firstRow.locator('th[scope="row"]').innerText()
     ).trim()
     const optionsButton = firstRow.getByRole('button', {name: /^options$/i})
     await expect(optionsButton).toBeVisible()
@@ -138,7 +301,6 @@ test.describe('Sandbox Dashboard', () => {
         infoModal.locator('#info-pin'),
         infoModal.getByRole('button', {name: /toggle password visibility/i}),
         infoModal.getByRole('button', {name: /^copy$/i}).nth(1),
-        infoModal.locator('#info-ga-id'),
         infoModal.locator('#copy-all-btn'),
         closeButton,
         infoModal.locator('#info-url'),
@@ -331,5 +493,21 @@ test.describe('Sandbox Dashboard', () => {
     ).not.toBeVisible()
     // DELETED row should show a timestamp (e.g. "Deleted Oct 1, 2026")
     await expect(deletedRow.getByText(/deleted\s+[a-z]{3}/i)).toBeVisible()
+    // DELETED row uses solid USWDS gray-5 (#f0f0f0) background without transparency
+    await expect(deletedRow).toHaveCSS('opacity', '1')
+    const cells = deletedRow.locator('th, td')
+    const cellCount = await cells.count()
+    expect(cellCount).toBe(4)
+    for (let i = 0; i < cellCount; i++) {
+      await expect(cells.nth(i)).toHaveCSS(
+        'background-color',
+        'rgb(240, 240, 240)',
+      )
+    }
+    // DELETED status badge has transparent background, black text, and #c5c5c5 border
+    const deletedBadge = deletedRow.locator('[data-status="DELETED"] .usa-tag')
+    await expect(deletedBadge).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(deletedBadge).toHaveCSS('color', 'rgb(0, 0, 0)')
+    await expect(deletedBadge).toHaveCSS('border', '1px solid rgb(197, 197, 197)')
   })
 })
