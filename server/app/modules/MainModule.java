@@ -15,7 +15,6 @@ import services.DockerSandboxService;
 import services.InMemorySandboxService;
 import services.SandboxRepository;
 import services.SandboxService;
-import services.SeedingEngine;
 import services.TerraformSandboxService;
 
 public class MainModule extends AbstractModule {
@@ -35,7 +34,6 @@ public class MainModule extends AbstractModule {
   protected void configure() {
     bind(Clock.class).toInstance(clockFor(environment, config));
     bind(SandboxRepository.class).asEagerSingleton();
-    bind(SeedingEngine.class).asEagerSingleton();
     bind(SandboxService.class).to(sandboxServiceClass(environment, config)).asEagerSingleton();
   }
 
