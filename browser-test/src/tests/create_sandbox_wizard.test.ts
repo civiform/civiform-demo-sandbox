@@ -62,7 +62,6 @@ test.describe('Create Sandbox Wizard (modal)', () => {
     // Step 1 forward Tab cycle stays trapped inside create-modal
     const step1Targets = [
       createModal.locator('#cityName'),
-      createModal.locator('input[name="logoType"][value="default"]'),
       createModal.locator('#expirationDays'),
       createModal.getByRole('button', {name: /continue to step 2/i}),
       closeButton,
