@@ -102,8 +102,10 @@ test.describe('Sortable Table Headers', () => {
     const rowCount = await rows.count()
     expect(rowCount).toBeGreaterThan(0)
 
+    // Each row: a <th scope="row"> for the civic entity plus 3 <td> cells
     for (let i = 0; i < rowCount; i++) {
-      await expect(rows.nth(i).locator('td')).toHaveCount(4)
+      await expect(rows.nth(i).locator('th[scope="row"]')).toHaveCount(1)
+      await expect(rows.nth(i).locator('th, td')).toHaveCount(4)
     }
   })
 

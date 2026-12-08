@@ -9,13 +9,13 @@
  * Covers:
  * 1. Details Modal (#info-modal)
  *    - Open via Details button on Burlington row
- *    - Heading shows 'Sandbox Details: Burlington, VT'
+ *    - Heading shows 'Demo Details: Burlington, VT'
  *    - Demo URL field is visible and readonly
  *    - Password field is visible, type=password, readonly
  *    - Toggle password visibility button switches between password and text
  *    - 'Copy All' button is visible
  *    - Close X button dismisses modal
- *    - Clicking overlay dismisses modal
+ *    - Clicking outside the dialog dismisses modal
  *    - Escape key dismisses modal
  *    - Accessibility audit passes
  *
@@ -23,7 +23,7 @@
  *    - Open via Options -> Extend
  *    - Heading shows 'Extend Demo:'
  *    - Days input defaults to 30, min=1, max=90
- *    - Has 'Extend Demo' submit button and 'Cancel' button
+ *    - Has 'Extend & Re-provision' submit button and 'Cancel' button
  *    - Cancel dismisses modal
  *    - Close X dismisses modal
  *    - Escape key dismisses modal
@@ -40,7 +40,7 @@
  *    - Accessibility audit passes
  *
  * 4. Reprovision Modal (#reprovision-modal)
- *    - Open via Options -> Reprovision
+ *    - Open via Options -> Re-provision
  *    - Heading shows 'Re-provision demo?'
  *    - Has 'Re-provision demo' submit button and 'Cancel' button
  *    - Cancel dismisses modal
@@ -61,7 +61,7 @@ async function openDetailsModal(page: Page): Promise<void> {
     .first()
     .getByRole('button', {name: /details/i})
   await detailsBtn.click()
-  await expect(page.locator('#info-modal.is-visible .usa-modal__content')).toBeVisible()
+  await expect(page.locator('#info-modal[open] .usa-modal__content')).toBeVisible()
 }
 
 async function openOptionsModal(page: Page): Promise<void> {
@@ -70,13 +70,13 @@ async function openOptionsModal(page: Page): Promise<void> {
     .first()
     .getByRole('button', {name: /^options$/i})
   await optionsBtn.click()
-  await expect(page.locator('#options-modal.is-visible .usa-modal__content')).toBeVisible()
+  await expect(page.locator('#options-modal[open] .usa-modal__content')).toBeVisible()
 }
 
 async function openExtendModal(page: Page): Promise<void> {
   await openOptionsModal(page)
   await page.locator('#options-modal').getByRole('button', {name: /^extend$/i}).click()
-  await expect(page.locator('#extend-modal.is-visible .usa-modal__content')).toBeVisible()
+  await expect(page.locator('#extend-modal[open] .usa-modal__content')).toBeVisible()
 }
 
 async function openDeleteModal(page: Page): Promise<void> {
@@ -85,13 +85,13 @@ async function openDeleteModal(page: Page): Promise<void> {
     .first()
     .locator('button.bg-red-600')
   await deleteBtn.click()
-  await expect(page.locator('#delete-modal.is-visible .usa-modal__content')).toBeVisible()
+  await expect(page.locator('#delete-modal[open] .usa-modal__content')).toBeVisible()
 }
 
 async function openReprovisionModal(page: Page): Promise<void> {
   await openOptionsModal(page)
-  await page.locator('#options-modal').getByRole('button', {name: /^reprovision$/i}).click()
-  await expect(page.locator('#reprovision-modal.is-visible .usa-modal__content')).toBeVisible()
+  await page.locator('#options-modal').getByRole('button', {name: /^re-provision$/i}).click()
+  await expect(page.locator('#reprovision-modal[open] .usa-modal__content')).toBeVisible()
 }
 
 // ── 1. Details Modal ────────────────────────────────────────────────────────
@@ -114,13 +114,13 @@ test.describe('Details Modal (#info-modal)', () => {
     })
 
     await test.step('Modal content is visible', async () => {
-      await expect(page.locator('#info-modal.is-visible .usa-modal__content')).toBeVisible()
+      await expect(page.locator('#info-modal[open] .usa-modal__content')).toBeVisible()
     })
   })
 
-  test('Modal heading shows "Sandbox Details: Burlington, VT"', async ({page}) => {
+  test('Modal heading shows "Demo Details: Burlington, VT"', async ({page}) => {
     await openDetailsModal(page)
-    await expect(page.locator('#info-modal-title')).toHaveText('Sandbox Details: Burlington, VT')
+    await expect(page.locator('#info-modal-title')).toHaveText('Demo Details: Burlington, VT')
   })
 
   test('Demo URL field (#info-url) is visible and readonly', async ({page}) => {
@@ -168,22 +168,23 @@ test.describe('Details Modal (#info-modal)', () => {
   test('Close X button dismisses modal', async ({page}) => {
     await openDetailsModal(page)
     await page.locator('#info-modal [aria-label="Close this window"]').click()
-    await expect(page.locator('#info-modal')).toHaveClass(/is-hidden/)
-    await expect(page.locator('#info-modal.is-visible .usa-modal__content')).not.toBeVisible()
+    await expect(page.locator('#info-modal')).not.toHaveAttribute('open')
+    await expect(page.locator('#info-modal[open] .usa-modal__content')).not.toBeVisible()
   })
 
-  test('Clicking overlay dismisses modal', async ({page}) => {
+  test('Clicking outside the dialog dismisses modal', async ({page}) => {
     await openDetailsModal(page)
-    await page.locator('#info-modal .usa-modal-overlay').click({position: {x: 10, y: 10}})
-    await expect(page.locator('#info-modal')).toHaveClass(/is-hidden/)
-    await expect(page.locator('#info-modal.is-visible .usa-modal__content')).not.toBeVisible()
+    // Native <dialog>: clicking the backdrop (outside the content) closes it
+    await page.mouse.click(5, 5)
+    await expect(page.locator('#info-modal')).not.toHaveAttribute('open')
+    await expect(page.locator('#info-modal[open] .usa-modal__content')).not.toBeVisible()
   })
 
   test('Escape key dismisses modal', async ({page}) => {
     await openDetailsModal(page)
     await page.keyboard.press('Escape')
-    await expect(page.locator('#info-modal')).toHaveClass(/is-hidden/)
-    await expect(page.locator('#info-modal.is-visible .usa-modal__content')).not.toBeVisible()
+    await expect(page.locator('#info-modal')).not.toHaveAttribute('open')
+    await expect(page.locator('#info-modal[open] .usa-modal__content')).not.toBeVisible()
   })
 
   test('Accessibility audit passes', async ({page}) => {
@@ -208,7 +209,7 @@ test.describe('Extend Modal (#extend-modal)', () => {
 
     await test.step('Click Extend', async () => {
       await page.locator('#options-modal').getByRole('button', {name: /^extend$/i}).click()
-      await expect(page.locator('#extend-modal.is-visible .usa-modal__content')).toBeVisible()
+      await expect(page.locator('#extend-modal[open] .usa-modal__content')).toBeVisible()
     })
   })
 
@@ -227,35 +228,35 @@ test.describe('Extend Modal (#extend-modal)', () => {
     await expect(daysInput).toHaveAttribute('max', '90')
   })
 
-  test('Has "Extend Demo" submit button and "Cancel" button', async ({page}) => {
+  test('Has "Extend & Re-provision" submit button and "Cancel" button', async ({page}) => {
     await openExtendModal(page)
     const submitBtn = page.locator('#extend-modal button[type="submit"]')
     const cancelBtn = page.locator('#extend-modal').getByRole('button', {name: /^cancel$/i})
 
     await expect(submitBtn).toBeVisible()
-    await expect(submitBtn).toHaveText(/extend demo/i)
+    await expect(submitBtn).toHaveText(/extend & re-provision/i)
     await expect(cancelBtn).toBeVisible()
   })
 
   test('Cancel dismisses modal', async ({page}) => {
     await openExtendModal(page)
     await page.locator('#extend-modal').getByRole('button', {name: /^cancel$/i}).click()
-    await expect(page.locator('#extend-modal')).toHaveClass(/is-hidden/)
-    await expect(page.locator('#extend-modal.is-visible .usa-modal__content')).not.toBeVisible()
+    await expect(page.locator('#extend-modal')).not.toHaveAttribute('open')
+    await expect(page.locator('#extend-modal[open] .usa-modal__content')).not.toBeVisible()
   })
 
   test('Close X dismisses modal', async ({page}) => {
     await openExtendModal(page)
     await page.locator('#extend-modal [aria-label="Close this window"]').click()
-    await expect(page.locator('#extend-modal')).toHaveClass(/is-hidden/)
-    await expect(page.locator('#extend-modal.is-visible .usa-modal__content')).not.toBeVisible()
+    await expect(page.locator('#extend-modal')).not.toHaveAttribute('open')
+    await expect(page.locator('#extend-modal[open] .usa-modal__content')).not.toBeVisible()
   })
 
   test('Escape key dismisses modal', async ({page}) => {
     await openExtendModal(page)
     await page.keyboard.press('Escape')
-    await expect(page.locator('#extend-modal')).toHaveClass(/is-hidden/)
-    await expect(page.locator('#extend-modal.is-visible .usa-modal__content')).not.toBeVisible()
+    await expect(page.locator('#extend-modal')).not.toHaveAttribute('open')
+    await expect(page.locator('#extend-modal[open] .usa-modal__content')).not.toBeVisible()
   })
 
   test('Accessibility audit passes', async ({page}) => {
@@ -279,7 +280,7 @@ test.describe('Delete Modal (#delete-modal)', () => {
     })
 
     await test.step('Delete modal is visible', async () => {
-      await expect(page.locator('#delete-modal.is-visible .usa-modal__content')).toBeVisible()
+      await expect(page.locator('#delete-modal[open] .usa-modal__content')).toBeVisible()
     })
   })
 
@@ -289,7 +290,7 @@ test.describe('Delete Modal (#delete-modal)', () => {
   })
 
   test('Confirmation text mentions city name', async ({page}) => {
-    const firstRowCity = (await page.locator('tbody tr').first().locator('td').first().innerText()).trim()
+    const firstRowCity = (await page.locator('tbody tr').first().locator('th[scope="row"]').innerText()).trim()
     await openDeleteModal(page)
     await expect(page.locator('#delete-city-name')).toHaveText(firstRowCity)
     await expect(page.locator('#delete-modal .usa-prose')).toContainText(firstRowCity)
@@ -309,22 +310,22 @@ test.describe('Delete Modal (#delete-modal)', () => {
   test('Cancel dismisses modal', async ({page}) => {
     await openDeleteModal(page)
     await page.locator('#delete-modal').getByRole('button', {name: /^cancel$/i}).click()
-    await expect(page.locator('#delete-modal')).toHaveClass(/is-hidden/)
-    await expect(page.locator('#delete-modal.is-visible .usa-modal__content')).not.toBeVisible()
+    await expect(page.locator('#delete-modal')).not.toHaveAttribute('open')
+    await expect(page.locator('#delete-modal[open] .usa-modal__content')).not.toBeVisible()
   })
 
   test('Close X dismisses modal', async ({page}) => {
     await openDeleteModal(page)
     await page.locator('#delete-modal [aria-label="Close this window"]').click()
-    await expect(page.locator('#delete-modal')).toHaveClass(/is-hidden/)
-    await expect(page.locator('#delete-modal.is-visible .usa-modal__content')).not.toBeVisible()
+    await expect(page.locator('#delete-modal')).not.toHaveAttribute('open')
+    await expect(page.locator('#delete-modal[open] .usa-modal__content')).not.toBeVisible()
   })
 
   test('Escape key dismisses modal', async ({page}) => {
     await openDeleteModal(page)
     await page.keyboard.press('Escape')
-    await expect(page.locator('#delete-modal')).toHaveClass(/is-hidden/)
-    await expect(page.locator('#delete-modal.is-visible .usa-modal__content')).not.toBeVisible()
+    await expect(page.locator('#delete-modal')).not.toHaveAttribute('open')
+    await expect(page.locator('#delete-modal[open] .usa-modal__content')).not.toBeVisible()
   })
 
   test('Accessibility audit passes', async ({page}) => {
@@ -342,14 +343,14 @@ test.describe('Reprovision Modal (#reprovision-modal)', () => {
     await page.waitForSelector('table')
   })
 
-  test('Open via Options button -> Reprovision in options modal', async ({page}) => {
+  test('Open via Options button -> Re-provision in options modal', async ({page}) => {
     await test.step('Open Options modal', async () => {
       await openOptionsModal(page)
     })
 
-    await test.step('Click Reprovision', async () => {
-      await page.locator('#options-modal').getByRole('button', {name: /^reprovision$/i}).click()
-      await expect(page.locator('#reprovision-modal.is-visible .usa-modal__content')).toBeVisible()
+    await test.step('Click Re-provision', async () => {
+      await page.locator('#options-modal').getByRole('button', {name: /^re-provision$/i}).click()
+      await expect(page.locator('#reprovision-modal[open] .usa-modal__content')).toBeVisible()
     })
   })
 
@@ -359,7 +360,7 @@ test.describe('Reprovision Modal (#reprovision-modal)', () => {
   })
 
   test('Confirmation text mentions city name', async ({page}) => {
-    const firstRowCity = (await page.locator('tbody tr').first().locator('td').first().innerText()).trim()
+    const firstRowCity = (await page.locator('tbody tr').first().locator('th[scope="row"]').innerText()).trim()
     await openReprovisionModal(page)
     await expect(page.locator('#reprovision-city-name')).toHaveText(firstRowCity)
     await expect(page.locator('#reprovision-modal .usa-prose')).toContainText(firstRowCity)
@@ -378,22 +379,22 @@ test.describe('Reprovision Modal (#reprovision-modal)', () => {
   test('Cancel dismisses modal', async ({page}) => {
     await openReprovisionModal(page)
     await page.locator('#reprovision-modal').getByRole('button', {name: /^cancel$/i}).click()
-    await expect(page.locator('#reprovision-modal')).toHaveClass(/is-hidden/)
-    await expect(page.locator('#reprovision-modal.is-visible .usa-modal__content')).not.toBeVisible()
+    await expect(page.locator('#reprovision-modal')).not.toHaveAttribute('open')
+    await expect(page.locator('#reprovision-modal[open] .usa-modal__content')).not.toBeVisible()
   })
 
   test('Close X dismisses modal', async ({page}) => {
     await openReprovisionModal(page)
     await page.locator('#reprovision-modal [aria-label="Close this window"]').click()
-    await expect(page.locator('#reprovision-modal')).toHaveClass(/is-hidden/)
-    await expect(page.locator('#reprovision-modal.is-visible .usa-modal__content')).not.toBeVisible()
+    await expect(page.locator('#reprovision-modal')).not.toHaveAttribute('open')
+    await expect(page.locator('#reprovision-modal[open] .usa-modal__content')).not.toBeVisible()
   })
 
   test('Escape key dismisses modal', async ({page}) => {
     await openReprovisionModal(page)
     await page.keyboard.press('Escape')
-    await expect(page.locator('#reprovision-modal')).toHaveClass(/is-hidden/)
-    await expect(page.locator('#reprovision-modal.is-visible .usa-modal__content')).not.toBeVisible()
+    await expect(page.locator('#reprovision-modal')).not.toHaveAttribute('open')
+    await expect(page.locator('#reprovision-modal[open] .usa-modal__content')).not.toBeVisible()
   })
 
   test('Accessibility audit passes', async ({page}) => {
