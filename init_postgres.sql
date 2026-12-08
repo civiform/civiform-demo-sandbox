@@ -110,3 +110,6 @@ CREATE TABLE IF NOT EXISTS persisted_durable_jobs (
 CREATE INDEX IF NOT EXISTS persisted_durable_jobs_ready_idx
   ON persisted_durable_jobs (job_type, execution_time)
   WHERE success_time IS NULL AND remaining_attempts > 0;
+
+-- Migration guard: clean up any rows stuck in SEEDING before the enum value is removed.
+UPDATE sandbox_instances SET status = 'FAILED' WHERE status = 'SEEDING';
