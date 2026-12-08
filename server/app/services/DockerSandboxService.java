@@ -66,7 +66,6 @@ public class DockerSandboxService implements SandboxService {
   private final DockerClient dockerClient;
   private final String civiformImage;
   private final String dbHost;
-  private final SeedingEngine seedingEngine;
   private final Clock clock;
 
   /** Background thread pool for async provisioning (separate from Play HTTP pool). */
@@ -78,12 +77,10 @@ public class DockerSandboxService implements SandboxService {
       Database db,
       WSClient ws,
       Config config,
-      SeedingEngine seedingEngine,
       Clock clock) {
     this.repository = checkNotNull(repository);
     this.db = checkNotNull(db);
     this.ws = checkNotNull(ws);
-    this.seedingEngine = checkNotNull(seedingEngine);
     this.clock = checkNotNull(clock);
     this.civiformImage = config.getString("sandbox.civiformImage");
     this.dbHost = config.getString("sandbox.dbHost");
@@ -103,9 +100,8 @@ public class DockerSandboxService implements SandboxService {
       Database db,
       WSClient ws,
       Config config,
-      DockerClient dockerClient,
-      SeedingEngine seedingEngine) {
-    this(repository, db, ws, config, dockerClient, seedingEngine, Clock.systemUTC());
+      DockerClient dockerClient) {
+    this(repository, db, ws, config, dockerClient, Clock.systemUTC());
   }
 
   protected DockerSandboxService(
@@ -114,12 +110,10 @@ public class DockerSandboxService implements SandboxService {
       WSClient ws,
       Config config,
       DockerClient dockerClient,
-      SeedingEngine seedingEngine,
       Clock clock) {
     this.repository = checkNotNull(repository);
     this.db = checkNotNull(db);
     this.ws = checkNotNull(ws);
-    this.seedingEngine = checkNotNull(seedingEngine);
     this.clock = checkNotNull(clock);
     this.civiformImage = config.getString("sandbox.civiformImage");
     this.dbHost = config.getString("sandbox.dbHost");
@@ -252,19 +246,7 @@ public class DockerSandboxService implements SandboxService {
 
             log.warn("Sandbox is available at http://localhost:{}", hostPort);
 
-            // 5. Seed demo programs
-            try {
-              boolean seeded = seedingEngine.seedSandbox(instance).toCompletableFuture().get();
-              if (seeded) {
-                log.info("[{}] Demo programs seeded successfully", id);
-              } else {
-                log.warn("[{}] Seeding returned false — sandbox will run without demo programs", id);
-              }
-            } catch (Exception e) {
-              log.warn("[{}] Seeding failed (non-fatal): {}", id, e.getMessage());
-            }
-
-            // 6. Mark RUNNING
+            // 5. Mark RUNNING
             repository.updateStatus(id, SandboxStatus.RUNNING);
             log.info("[{}] Status → RUNNING", id);
 

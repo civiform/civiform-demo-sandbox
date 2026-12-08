@@ -1,11 +1,3 @@
-<style>
-  /* Remove default USWDS table top margin so it sits flush in the card */
-  .usa-table {
-    margin-top: 0;
-  }
-  /* WCAG AA gray badge background (7.56:1 with white text) */
-  .bg-gray-600 { background-color: rgb(75 85 99); }
-</style>
 <div th:fragment="content" class="grid-container py-8">
   <!-- Page Header -->
   <div
@@ -108,9 +100,7 @@
   </div>
 
   <!-- Sandbox Table -->
-  <div
-    class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden"
-  >
+  <div class="bg-white border border-gray-200 rounded-lg shadow-sm">
     <!-- Empty state -->
     <div
       th:if="${model.sandboxes.isEmpty()}"
@@ -122,239 +112,252 @@
     </div>
 
     <!-- Table -->
-    <table
+    <div
       th:if="${!model.sandboxes.isEmpty()}"
-      class="usa-table usa-table--borderless w-full text-sm"
+      class="usa-table-container--scrollable my-0 rounded-lg"
+      tabindex="0"
     >
-      <thead>
-        <tr>
-          <th data-sortable scope="col" role="columnheader">Civic entity</th>
-          <th data-sortable scope="col" role="columnheader">Status</th>
-          <th data-sortable scope="col" role="columnheader">Days Remaining</th>
-          <th scope="col" role="columnheader">
-            <span class="usa-sr-only">Actions</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          th:each="sb : ${model.sandboxes}"
-          th:id="|sandbox-row-${sb.sandbox.id}|"
-          th:attr="
-            hx-get=${(sb.sandbox.status.name() == 'PROVISIONING' or sb.sandbox.status.name() == 'DELETING') ? '/sandboxes' : null},
-            hx-trigger=${(sb.sandbox.status.name() == 'PROVISIONING' or sb.sandbox.status.name() == 'DELETING') ? 'every 3s' : null},
-            hx-select=${(sb.sandbox.status.name() == 'PROVISIONING' or sb.sandbox.status.name() == 'DELETING') ? '#sandbox-row-' + sb.sandbox.id : null},
-            hx-select-oob=${(sb.sandbox.status.name() == 'PROVISIONING' or sb.sandbox.status.name() == 'DELETING') ? '#sandbox-stats' : null},
-            hx-swap=${(sb.sandbox.status.name() == 'PROVISIONING' or sb.sandbox.status.name() == 'DELETING') ? 'outerHTML' : null}"
-        >
-          <!-- Civic entity name -->
-          <td
-            th:classappend="${sb.deleted} ? 'text-gray-600' : 'text-gray-900 font-semibold'"
-            th:data-sort-value="${sb.cityName}"
-            th:text="${sb.cityName}"
+      <table class="usa-table usa-table--borderless w-full">
+        <caption class="usa-sr-only" th:text="#{sandboxes.table.caption}">
+          Demo sandboxes
+        </caption>
+        <thead>
+          <tr>
+            <th data-sortable scope="col" role="columnheader">Civic entity</th>
+            <th data-sortable scope="col" role="columnheader">Status</th>
+            <th data-sortable scope="col" role="columnheader">Days remaining</th>
+            <th scope="col" role="columnheader">
+              <span class="usa-sr-only">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            th:each="sb : ${model.sandboxes}"
+            th:classappend="${sb.deleted} ? 'bg-gray-5' : ''"
+            th:id="|sandbox-row-${sb.sandbox.id}|"
+            th:attr="
+              hx-get=${(sb.sandbox.status.name() == 'PROVISIONING' or sb.sandbox.status.name() == 'DELETING') ? '/sandboxes' : null},
+              hx-trigger=${(sb.sandbox.status.name() == 'PROVISIONING' or sb.sandbox.status.name() == 'DELETING') ? 'every 3s' : null},
+              hx-select=${(sb.sandbox.status.name() == 'PROVISIONING' or sb.sandbox.status.name() == 'DELETING') ? '#sandbox-row-' + sb.sandbox.id : null},
+              hx-select-oob=${(sb.sandbox.status.name() == 'PROVISIONING' or sb.sandbox.status.name() == 'DELETING') ? '#sandbox-stats' : null},
+              hx-swap=${(sb.sandbox.status.name() == 'PROVISIONING' or sb.sandbox.status.name() == 'DELETING') ? 'outerHTML' : null}"
           >
-            Burlington, VT
-          </td>
+            <!-- Civic entity name -->
+            <th
+              scope="row"
+              th:classappend="${sb.deleted} ? 'font-normal' : ''"
+              th:data-sort-value="${sb.cityName}"
+              th:text="${sb.cityName}"
+            >
+              Burlington, VT
+            </th>
 
-          <!-- Status badge -->
-          <td
-            th:data-sort-value="${sb.sandbox.status.name() != 'RUNNING' ? sb.sandbox.status.name() : (sb.daysRemaining <= 0 ? 'EXPIRED' : (sb.daysRemaining <= 5 ? 'EXPIRING' : 'RUNNING'))}"
-            th:data-status="${sb.sandbox.status.name()}"
-          >
-            <span
-              th:if="${sb.daysRemaining <= 0 and !sb.deleted}"
-              class="usa-tag bg-base-dark text-white"
+            <!-- Status badge -->
+            <td
+              th:data-sort-value="${sb.sandbox.status.name() != 'RUNNING' ? sb.sandbox.status.name() : (sb.daysRemaining <= 0 ? 'EXPIRED' : (sb.daysRemaining <= 5 ? 'EXPIRING' : 'RUNNING'))}"
+              th:data-status="${sb.sandbox.status.name()}"
             >
-              EXPIRED
-            </span>
-            <span
-              th:if="${sb.daysRemaining > 0 and sb.daysRemaining <= 5 and !sb.deleted}"
-              class="usa-tag bg-warning text-ink"
-            >
-              EXPIRING
-            </span>
-            <span
-              th:if="${sb.daysRemaining > 5 and sb.sandbox.status.name() == 'RUNNING' and !sb.deleted}"
-              class="usa-tag bg-success-dark text-white"
-            >
-              ACTIVE
-            </span>
-            <span
-              th:if="${sb.daysRemaining > 5 and sb.sandbox.status.name() != 'RUNNING' and !sb.deleted}"
-              class="usa-tag bg-warning text-ink"
-              th:text="${sb.sandbox.status}"
-            >
-              PROVISIONING
-            </span>
-            <span th:if="${sb.deleted}" class="usa-tag bg-gray-600 text-white">
-              DELETED
-            </span>
-          </td>
-
-          <!-- Days remaining + expiry date -->
-          <td class="text-gray-700" th:data-sort-value="${sb.daysRemaining}">
-            <div th:if="${sb.daysRemaining > 0 and !sb.deleted}">
-              <span class="font-medium" th:text="${sb.daysRemaining} + ' days'"
-                >30 days</span
-              >
-              <div
-                class="text-xs text-gray-700 mt-0.5"
-                th:text="'Expires ' + ${sb.expiryFormatted}"
-              >
-                Expires Sep 13, 2026
-              </div>
-            </div>
-            <div th:if="${sb.daysRemaining <= 0 and !sb.deleted}">
-              <span class="font-medium text-gray-700">0 days</span>
-              <div
-                class="text-xs text-gray-700 mt-0.5"
-                th:text="'Expired ' + ${sb.expiryFormatted}"
-              >
-                Expired Aug 18, 2026
-              </div>
-              <div
-                class="text-xs text-red-600 font-medium mt-1"
-                th:text="${sb.autoDeletionDays > 0} ? 'Autodeletion in ' + ${sb.autoDeletionDays} + ' days' : 'Autodeletion imminent'"
-              >
-                Autodeletion in 7 days
-              </div>
-            </div>
-            <div th:if="${sb.deleted}">
               <span
-                class="font-medium text-gray-600"
-                th:text="'Deleted ' + ${sb.deletedFormatted}"
-                >Deleted Oct 1, 2026</span
+                th:if="${sb.daysRemaining <= 0 and !sb.deleted}"
+                class="usa-tag bg-base-dark text-white"
               >
-            </div>
-          </td>
+                EXPIRED
+              </span>
+              <span
+                th:if="${sb.daysRemaining > 0 and sb.daysRemaining <= 5 and !sb.deleted}"
+                class="usa-tag bg-warning text-ink"
+              >
+                EXPIRING
+              </span>
+              <span
+                th:if="${sb.daysRemaining > 5 and sb.sandbox.status.name() == 'RUNNING' and !sb.deleted}"
+                class="usa-tag bg-success-dark text-white"
+              >
+                ACTIVE
+              </span>
+              <span
+                th:if="${sb.daysRemaining > 5 and sb.sandbox.status.name() != 'RUNNING' and !sb.deleted}"
+                class="usa-tag bg-warning text-ink"
+                th:text="${sb.sandbox.status}"
+              >
+                PROVISIONING
+              </span>
+              <span
+                th:if="${sb.deleted}"
+                class="usa-tag bg-transparent text-black cf-tag-deleted"
+              >
+                DELETED
+              </span>
+            </td>
 
-          <!-- Action buttons -->
-          <td>
-            <div
-              th:if="${!sb.deleted}"
-              class="flex items-center gap-2 flex-wrap"
-            >
-              <!-- Launch → opens CiviForm in new tab (link when launchable, disabled button otherwise) -->
-              <a
-                th:if="${sb.sandbox.status.name() == 'RUNNING' and sb.daysRemaining > 0}"
-                th:href="${sb.sandbox.url}"
-                target="_blank"
-                rel="noopener"
-                class="usa-button inline-flex items-center gap-1 no-underline"
-              >
-                Launch
-                <svg
-                  class="usa-icon"
-                  aria-hidden="true"
-                  focusable="false"
-                  role="img"
+            <!-- Days remaining + expiry date -->
+            <td th:data-sort-value="${sb.daysRemaining}">
+              <div th:if="${sb.daysRemaining > 0 and !sb.deleted}">
+                <span th:text="${sb.daysRemaining} + ' days'">30 days</span>
+                <div
+                  class="text-xs text-gray-700 mt-0.5"
+                  th:text="'Expires ' + ${sb.expiryFormatted}"
                 >
-                  <use href="/assets/dist/img/sprite.svg#launch"></use>
-                </svg>
-              </a>
-              <button
-                th:if="${sb.sandbox.status.name() != 'RUNNING' or sb.daysRemaining <= 0}"
-                type="button"
-                disabled
-                class="usa-button inline-flex items-center gap-1"
-              >
-                Launch
-                <svg
-                  class="usa-icon"
-                  aria-hidden="true"
-                  focusable="false"
-                  role="img"
+                  Expires Sep 13, 2026
+                </div>
+              </div>
+              <div th:if="${sb.daysRemaining <= 0 and !sb.deleted}">
+                <span>0 days</span>
+                <div
+                  class="text-xs text-gray-700 mt-0.5"
+                  th:text="'Expired ' + ${sb.expiryFormatted}"
                 >
-                  <use href="/assets/dist/img/sprite.svg#launch"></use>
-                </svg>
-              </button>
+                  Expired Aug 18, 2026
+                </div>
+                <div
+                  class="text-xs text-red-700 font-medium mt-1"
+                  th:text="${sb.autoDeletionDays > 0} ? 'Autodeletion in ' + ${sb.autoDeletionDays} + ' days' : 'Autodeletion imminent'"
+                >
+                  Autodeletion in 7 days
+                </div>
+              </div>
+              <div th:if="${sb.deleted}">
+                <span
+                  class="font-medium text-gray-700"
+                  th:text="'Deleted ' + ${sb.deletedFormatted}"
+                  >Deleted Oct 1, 2026</span
+                >
+              </div>
+            </td>
 
-              <!-- Details, Options, AWS button group -->
-              <ul class="usa-button-group usa-button-group--segmented">
-                <li class="usa-button-group__item">
-                  <!-- Details → modal with URL + PIN (password) -->
-                  <button
-                    type="button"
-                    th:data-id="${sb.sandbox.id}"
-                    th:data-city-name="${sb.cityName}"
-                    th:data-url="${sb.sandbox.url}"
-                    th:data-pin="${sb.sandbox.pin}"
-                    th:data-ga-id="${sb.sandbox.googleAnalyticsId}"
-                    th:onclick="openDetailsModal(this.getAttribute('data-id'), this.getAttribute('data-city-name'), this.getAttribute('data-url'), this.getAttribute('data-pin'), this.getAttribute('data-ga-id'))"
-                    class="usa-button usa-button--outline"
+            <!-- Action buttons -->
+            <td>
+              <div
+                th:if="${!sb.deleted}"
+                class="flex items-center gap-2 flex-nowrap"
+              >
+                <!-- Launch → opens CiviForm in new tab (link when launchable, disabled button otherwise) -->
+                <a
+                  th:if="${sb.sandbox.status.name() == 'RUNNING' and sb.daysRemaining > 0}"
+                  th:href="${sb.sandbox.url}"
+                  target="_blank"
+                  rel="noopener"
+                  class="usa-button mr-0 inline-flex items-center gap-1 no-underline"
+                >
+                  Launch
+                  <svg
+                    class="usa-icon"
+                    aria-hidden="true"
+                    focusable="false"
+                    role="img"
                   >
-                    Details
-                  </button>
-                </li>
-                <li class="usa-button-group__item">
-                  <!-- Options → modal with Extend, Reprovision, and Edit -->
-                  <button
-                    type="button"
-                    th:if="${sb.sandbox.status.name() != 'DELETED' and sb.sandbox.status.name() != 'DELETING'}"
-                    th:data-id="${sb.sandbox.id}"
-                    th:data-city-name="${sb.cityName}"
-                    th:data-ga-id="${sb.sandbox.googleAnalyticsId}"
-                    th:data-expiration-date="${sb.expiryIsoDate}"
-                    th:data-admin-email="${sb.sandbox.adminEmail}"
-                    th:data-civiform-version="${sb.sandbox.civiformVersion}"
-                    th:onclick="openOptionsModal(this)"
-                    class="usa-button usa-button--outline"
-                    th:disabled="${sb.provisioning}"
-                    th:classappend="${sb.provisioning} ? 'opacity-50 cursor-not-allowed' : ''"
+                    <use href="/assets/dist/img/sprite.svg#launch"></use>
+                  </svg>
+                </a>
+                <button
+                  th:if="${sb.sandbox.status.name() != 'RUNNING' or sb.daysRemaining <= 0}"
+                  type="button"
+                  disabled
+                  class="usa-button mr-0 inline-flex items-center gap-1"
+                >
+                  Launch
+                  <svg
+                    class="usa-icon"
+                    aria-hidden="true"
+                    focusable="false"
+                    role="img"
                   >
-                    Options
-                  </button>
-                </li>
-                <li class="usa-button-group__item">
-                  <!-- AWS → opens AWS console (placeholder until Sprint 2 wires real URL) -->
-                  <a
-                    th:href="|https://console.aws.amazon.com/ecs/v2/clusters?search=${sb.sandbox.id}|"
-                    target="_blank"
-                    rel="noopener"
-                    class="usa-button usa-button--outline inline-flex items-center gap-1 no-underline"
-                  >
-                    AWS
-                    <svg
-                      class="usa-icon"
-                      aria-hidden="true"
-                      focusable="false"
-                      role="img"
+                    <use href="/assets/dist/img/sprite.svg#launch"></use>
+                  </svg>
+                </button>
+
+                <!-- Details, Options, AWS button group -->
+                <ul class="usa-button-group usa-button-group--segmented">
+                  <li class="usa-button-group__item">
+                    <!-- Details → modal with URL + PIN (password) -->
+                    <button
+                      type="button"
+                      th:data-id="${sb.sandbox.id}"
+                      th:data-city-name="${sb.cityName}"
+                      th:data-url="${sb.sandbox.url}"
+                      th:data-pin="${sb.sandbox.pin}"
+                      th:data-ga-id="${sb.sandbox.googleAnalyticsId}"
+                      th:onclick="openDetailsModal(this.getAttribute('data-id'), this.getAttribute('data-city-name'), this.getAttribute('data-url'), this.getAttribute('data-pin'), this.getAttribute('data-ga-id'))"
+                      class="usa-button usa-button--outline"
                     >
-                      <use href="/assets/dist/img/sprite.svg#launch"></use>
-                    </svg>
-                  </a>
-                </li>
-              </ul>
+                      Details
+                    </button>
+                  </li>
+                  <li class="usa-button-group__item">
+                    <!-- Options → modal with Extend, Reprovision, and Edit -->
+                    <button
+                      type="button"
+                      th:if="${sb.sandbox.status.name() != 'DELETED' and sb.sandbox.status.name() != 'DELETING'}"
+                      th:data-id="${sb.sandbox.id}"
+                      th:data-city-name="${sb.cityName}"
+                      th:data-ga-id="${sb.sandbox.googleAnalyticsId}"
+                      th:data-expiration-date="${sb.expiryIsoDate}"
+                      th:data-admin-email="${sb.sandbox.adminEmail}"
+                      th:data-civiform-version="${sb.sandbox.civiformVersion}"
+                      th:onclick="openOptionsModal(this)"
+                      class="usa-button usa-button--outline"
+                      th:disabled="${sb.provisioning}"
+                      th:classappend="${sb.provisioning} ? 'opacity-50 cursor-not-allowed' : ''"
+                    >
+                      Options
+                    </button>
+                  </li>
+                  <li class="usa-button-group__item">
+                    <!-- AWS → opens AWS console (placeholder until Sprint 2 wires real URL) -->
+                    <a
+                      th:href="|https://console.aws.amazon.com/ecs/v2/clusters?search=${sb.sandbox.id}|"
+                      target="_blank"
+                      rel="noopener"
+                      class="usa-button usa-button--outline inline-flex items-center gap-1 no-underline"
+                    >
+                      AWS
+                      <svg
+                        class="usa-icon"
+                        aria-hidden="true"
+                        focusable="false"
+                        role="img"
+                      >
+                        <use href="/assets/dist/img/sprite.svg#launch"></use>
+                      </svg>
+                    </a>
+                  </li>
+                </ul>
 
-              <!-- Delete → styled confirmation modal -->
-              <button
-                type="button"
-                th:if="${sb.sandbox.status.name() != 'DELETED' and sb.sandbox.status.name() != 'DELETING'}"
-                th:data-id="${sb.sandbox.id}"
-                th:data-city-name="${sb.cityName}"
-                th:aria-label="|Delete demo for ${sb.cityName}|"
-                th:onclick="openDeleteModal(this.getAttribute('data-id'), this.getAttribute('data-city-name'))"
-                class="usa-button text-white bg-red-600 hover:bg-red-700 border border-red-600"
-                th:disabled="${sb.provisioning}"
-                th:classappend="${sb.provisioning} ? 'opacity-50 cursor-not-allowed' : ''"
-              >
-                <svg
-                  class="usa-icon"
-                  aria-hidden="true"
-                  focusable="false"
-                  role="img"
+                <!-- Delete → styled confirmation modal -->
+                <button
+                  type="button"
+                  th:if="${sb.sandbox.status.name() != 'DELETED' and sb.sandbox.status.name() != 'DELETING'}"
+                  th:data-id="${sb.sandbox.id}"
+                  th:data-city-name="${sb.cityName}"
+                  th:aria-label="#{sandboxes.delete.ariaLabel(${sb.cityName})}"
+                  th:onclick="openDeleteModal(this.getAttribute('data-id'), this.getAttribute('data-city-name'))"
+                  class="usa-button mr-0 text-white bg-red-600 hover:bg-red-700 border border-red-600"
+                  th:disabled="${sb.provisioning}"
+                  th:classappend="${sb.provisioning} ? 'opacity-50 cursor-not-allowed' : ''"
                 >
-                  <use href="/assets/dist/img/sprite.svg#delete"></use>
-                </svg>
-              </button>
-            </div>
-            <span th:if="${sb.deleted}" class="text-xs text-gray-600 italic"
-              >—</span
-            >
-          </td>
-        </tr>
-      </tbody>
-    </table>
+                  <svg
+                    class="usa-icon"
+                    aria-hidden="true"
+                    focusable="false"
+                    role="img"
+                  >
+                    <use href="/assets/dist/img/sprite.svg#delete"></use>
+                  </svg>
+                </button>
+              </div>
+              <span th:if="${sb.deleted}" class="text-xs text-gray-700 italic"
+                >—</span
+              >
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div
+        class="usa-sr-only usa-table__announcement-region"
+        aria-live="polite"
+      ></div>
+    </div>
   </div>
 
   <!-- ── Create Modal (2-step wizard) ──────────────────────────────────── -->
