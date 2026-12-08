@@ -63,7 +63,7 @@ public class AuthControllerTest extends WithApplication {
     Result result = Helpers.route(app, request);
 
     assertThat(result.status()).isEqualTo(OK);
-    assertThat(contentAsString(result)).containsIgnoringCase("CiviForm Demo Portal");
+    assertThat(contentAsString(result)).containsIgnoringCase("CiviForm Demo Sandbox Manager");
     assertThat(contentAsString(result)).containsIgnoringCase("Log in to continue");
   }
 

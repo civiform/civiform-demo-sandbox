@@ -18,7 +18,7 @@ public final class LoginView extends BaseView<LoginViewModel> {
 
   @Override
   protected String pageTitle(LoginViewModel model, Messages messages) {
-    return "Log in — CiviForm Demo Portal";
+    return "Log in — CiviForm Demo Sandbox Manager";
   }
 
   @Override
