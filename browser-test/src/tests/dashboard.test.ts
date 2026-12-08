@@ -301,7 +301,6 @@ test.describe('Sandbox Dashboard', () => {
         infoModal.locator('#info-pin'),
         infoModal.getByRole('button', {name: /toggle password visibility/i}),
         infoModal.getByRole('button', {name: /^copy$/i}).nth(1),
-        infoModal.locator('#info-ga-id'),
         infoModal.locator('#copy-all-btn'),
         closeButton,
         infoModal.locator('#info-url'),
