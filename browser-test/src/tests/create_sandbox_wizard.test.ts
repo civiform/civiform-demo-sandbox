@@ -141,6 +141,24 @@ test.describe('Create Sandbox Wizard (modal)', () => {
     })
   })
 
+  test('Step 2 fits in the dialog without scrolling', async ({page}) => {
+    await openCreateModal(page)
+    await page.fill('#create-modal [name="cityName"]', 'Burlington, VT')
+    await page.click('button:has-text("Next")')
+    await page.waitForSelector('[name="subdomain"]')
+
+    // The scrollable dialog box is the first child of the <dialog>.
+    const box = page.locator('#create-modal > div').first()
+    const {scrollHeight, clientHeight} = await box.evaluate((el) => ({
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+    }))
+    expect(scrollHeight).toBeLessThanOrEqual(clientHeight)
+
+    const provision = page.locator('#create-modal button[type="submit"]')
+    await expect(provision).toBeInViewport({ratio: 1})
+  })
+
   test('Step 2 passes accessibility audit', async ({page}) => {
     await openCreateModal(page)
     await page.fill('#create-modal [name="cityName"]', 'Burlington, VT')
