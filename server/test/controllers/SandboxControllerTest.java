@@ -200,6 +200,83 @@ public class SandboxControllerTest extends WithApplication {
     assertThat(result.flash().get("error").get()).containsIgnoringCase("subdomain");
   }
 
+  private Result postCreateWithSubdomain(String subdomain) {
+    Http.RequestBuilder request =
+        Helpers.fakeRequest()
+            .method("POST")
+            .uri("/sandboxes")
+            .session(AuthController.SESSION_KEY, "true")
+            .bodyForm(
+                com.google.common.collect.ImmutableMap.of(
+                    "cityName", "Somewhere",
+                    "subdomain", subdomain,
+                    "pin", "123456",
+                    "adminEmail", "admin@test.com"));
+    return Helpers.route(app, request);
+  }
+
+  @Test
+  public void create_reservedSubdomain_redirectsWithReservedError() {
+    for (String reserved : ImmutableList.of("architect", "demo", "www", "api")) {
+      Result result = postCreateWithSubdomain(reserved);
+
+      assertThat(result.status()).as(reserved).isEqualTo(SEE_OTHER);
+      assertThat(result.flash().get("error"))
+          .as(reserved)
+          .contains("This subdomain is reserved. Choose a different one.");
+    }
+    verify(sandboxService, never()).createSandbox(any());
+  }
+
+  @Test
+  public void create_reservedSubdomain_isCaseInsensitive() {
+    for (String reserved : ImmutableList.of("Architect", "DEMO", "Www", " aPi ")) {
+      Result result = postCreateWithSubdomain(reserved);
+
+      assertThat(result.status()).as(reserved).isEqualTo(SEE_OTHER);
+      assertThat(result.flash().get("error"))
+          .as(reserved)
+          .contains("This subdomain is reserved. Choose a different one.");
+    }
+    verify(sandboxService, never()).createSandbox(any());
+  }
+
+  @Test
+  public void create_reservedSubdomain_jsonReturns400WithReservedError() {
+    Http.RequestBuilder request =
+        Helpers.fakeRequest()
+            .method("POST")
+            .uri("/sandboxes")
+            .session(AuthController.SESSION_KEY, "true")
+            .header("Accept", "application/json")
+            .bodyJson(
+                play.libs.Json.newObject()
+                    .put("cityName", "Somewhere")
+                    .put("subdomain", "architect")
+                    .put("pin", "123456")
+                    .put("adminEmail", "admin@test.com"));
+
+    Result result = Helpers.route(app, request);
+
+    assertThat(result.status()).isEqualTo(BAD_REQUEST);
+    assertThat(contentAsString(result))
+        .contains("This subdomain is reserved. Choose a different one.");
+    verify(sandboxService, never()).createSandbox(any());
+  }
+
+  @Test
+  public void create_subdomainContainingReservedWord_isAccepted() {
+    SandboxInstance created = makeSandbox("sb-arch", SandboxStatus.PROVISIONING);
+    when(sandboxService.createSandbox(any(services.CreateSandboxRequest.class)))
+        .thenReturn(CompletableFuture.completedFuture(created));
+
+    Result result = postCreateWithSubdomain("architect-city");
+
+    assertThat(result.status()).isEqualTo(SEE_OTHER);
+    assertThat(result.flash().get("error")).isEmpty();
+    verify(sandboxService).createSandbox(any());
+  }
+
   @Test
   public void create_invalidPin_redirectsWithErrorFlash() {
     Http.RequestBuilder request =

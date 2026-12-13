@@ -203,6 +203,32 @@ test.describe('Create Sandbox Wizard (modal)', () => {
     await expect(page.locator('#create-modal [name="cityName"]')).toBeVisible()
   })
 
+  test('Step 2 validation: reserved subdomain shows error and blocks Provision', async ({
+    page,
+  }) => {
+    await openCreateModal(page)
+    await page.fill('#create-modal [name="cityName"]', 'Reserved City')
+    await page.click('button:has-text("Next")')
+    await page.waitForSelector('[name="subdomain"]')
+
+    await page.fill('[name="subdomain"]', 'architect')
+    await page.fill('[name="pin"]', '111222')
+    await page.fill('#create-modal [name="adminEmail"]', 'test@exygy.com')
+    await page.click('button:has-text("Provision demo")')
+
+    await expect(page.locator('#create-wizard-error')).toBeVisible()
+    await expect(page.locator('#create-wizard-error')).toContainText(
+      'This subdomain is reserved. Choose a different one.',
+    )
+    await expect(page.locator('#subdomain')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    // Submission was blocked: still in the open wizard, no success flash
+    await expect(page.locator('#create-modal .usa-modal__main')).toBeVisible()
+    await expect(page.getByText(/demo provisioning initiated/i)).toHaveCount(0)
+  })
+
   // ── Full wizard flow → redirect ───────────────────────────────────────────
 
   test('Completing the wizard redirects to /sandboxes with success flash', async ({

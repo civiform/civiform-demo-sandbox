@@ -1643,6 +1643,12 @@
         return true
       }
 
+      // Must match SandboxController.RESERVED_SUBDOMAINS: these hostnames are
+      // claimed by platform ALB rules, so a sandbox using them would be unreachable.
+      var RESERVED_SUBDOMAINS = ['architect', 'demo', 'www', 'api']
+      var RESERVED_SUBDOMAIN_ERROR =
+        'This subdomain is reserved. Choose a different one.'
+
       function validateStep2() {
         var emailVal = (
           document.getElementById('adminEmail').value || ''
@@ -1653,7 +1659,9 @@
         var pinRe = /^[0-9]{6}$/
 
         var emailOk = emailVal.length > 0 && emailRe.test(emailVal)
-        var subOk = subVal.length > 0
+        var subReserved =
+          RESERVED_SUBDOMAINS.indexOf(subVal.toLowerCase()) !== -1
+        var subOk = subVal.length > 0 && !subReserved
         var pinOk = pinRe.test(pinVal)
 
         markFieldError('adminEmail', !emailOk)
@@ -1668,7 +1676,13 @@
               : 'Please enter a valid email address.',
           )
         }
-        if (!subOk) errors.push('Demo instance subdomain is required.')
+        if (!subOk) {
+          errors.push(
+            subReserved
+              ? RESERVED_SUBDOMAIN_ERROR
+              : 'Demo instance subdomain is required.',
+          )
+        }
         if (!pinOk) errors.push('Access PIN must be exactly 6 digits.')
         if (errors.length > 0) {
           showError(errors.join(' '))

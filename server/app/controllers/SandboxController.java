@@ -3,6 +3,7 @@ package controllers;
 import static com.google.common.base.Preconditions.checkNotNull;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.google.common.collect.ImmutableSet;
 import com.google.inject.Inject;
 import com.typesafe.config.Config;
 import java.time.Clock;
@@ -11,6 +12,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
@@ -128,16 +130,38 @@ public class SandboxController extends Controller {
   /**
    * Validates a {@link CreateSandboxRequest} and returns the first error found, if any.
    *
-   * <p>Checks: city name non-blank, subdomain non-blank + valid chars, PIN exactly 6 digits.
+   * <p>Checks: city name non-blank, subdomain non-blank + not reserved + valid chars, PIN exactly
+   * 6 digits.
    * This is defense-in-depth — the browser wizard validates too, but direct POST callers
    * (curl, API clients) bypass client-side JS.
    */
+  /**
+   * Subdomains claimed by platform hostnames on {@code *.sandbox.civiform.dev} (e.g. the demo
+   * landing page and Program Architect). Their ALB host-header rules have higher priority than
+   * per-sandbox rules (priority >= 1000), so a sandbox using one of these names would be silently
+   * unreachable. Matched case-insensitively. Keep in sync with RESERVED_SUBDOMAINS in
+   * SandboxListView.html.
+   */
+  static final ImmutableSet<String> RESERVED_SUBDOMAINS =
+      ImmutableSet.of("architect", "demo", "www", "api");
+
+  static final String RESERVED_SUBDOMAIN_ERROR =
+      "This subdomain is reserved. Choose a different one.";
+
+  static boolean isReservedSubdomain(String subdomain) {
+    return subdomain != null
+        && RESERVED_SUBDOMAINS.contains(subdomain.trim().toLowerCase(Locale.ROOT));
+  }
+
   private Optional<String> validateCreateRequest(CreateSandboxRequest req) {
     if (req.getCityName() == null || req.getCityName().isBlank()) {
       return Optional.of("City name is required.");
     }
     if (req.getSubdomain() == null || req.getSubdomain().isBlank()) {
       return Optional.of("Subdomain is required.");
+    }
+    if (isReservedSubdomain(req.getSubdomain())) {
+      return Optional.of(RESERVED_SUBDOMAIN_ERROR);
     }
     if (!req.getSubdomain().matches("[a-z0-9]+(-[a-z0-9]+)*")) {
       return Optional.of("Subdomain must be lowercase letters, digits, and hyphens only.");
